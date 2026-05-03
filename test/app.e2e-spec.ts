@@ -24,11 +24,8 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
-  it('/api/v1/callback (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/api/v1/callback')
-      .expect(200)
-      .expect({ status: 'ok' });
+  it('/api/v1/callback (GET) without data returns 400', () => {
+    return request(app.getHttpServer()).get('/api/v1/callback').expect(400);
   });
 
   afterEach(async () => {
