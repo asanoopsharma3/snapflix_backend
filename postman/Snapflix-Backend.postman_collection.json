@@ -1,0 +1,241 @@
+{
+  "info": {
+    "_postman_id": "snapflix-backend-api",
+    "name": "Snapflix Backend API",
+    "description": "All Snapflix backend APIs.\n\nFrontend flow (run in order):\n1. Send OTP\n2. Verify OTP (set `otp` variable from SMS)\n3. Subscribe Plan\n\nPlan IDs:\n- 26801220000007963 = SnapflixDaily\n- 26801220000007964 = SnapflixWeekly\n- 26801220000007965 = SnapflixMonthly",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3002/api/v1" },
+    { "key": "msisdn", "value": "27123456789" },
+    { "key": "otp", "value": "1234" },
+    { "key": "plan_id", "value": "26801220000007963" },
+    { "key": "batchId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Root / Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "MTN Frontend Flow",
+      "description": "Enter msisdn → send OTP → verify OTP → select plan → subscribe → saved to subscription_misdns",
+      "item": [
+        {
+          "name": "1. Send OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"msisdn\": \"{{msisdn}}\"\n}"
+            },
+            "url": "{{baseUrl}}/mtn/otp/send",
+            "description": "Sends 4-digit OTP via MTN SMS API to the given msisdn."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"msisdn\": \"{{msisdn}}\",\n  \"otp\": \"{{otp}}\"\n}"
+            },
+            "url": "{{baseUrl}}/mtn/otp/verify",
+            "description": "Verify OTP from SMS. Required before subscribe. Set collection variable `otp` first."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Subscribe Plan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"msisdn\": \"{{msisdn}}\",\n  \"plan_id\": \"{{plan_id}}\"\n}"
+            },
+            "url": "{{baseUrl}}/mtn/subscribe",
+            "description": "Subscribe after OTP verify. Calls MTN subscription API and saves response to subscription_misdns table."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "MTN Batch Subscriptions",
+      "item": [
+        {
+          "name": "Upload Excel",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "description": "Excel with misdn and plan_id columns",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/mtn/subscriptions/upload",
+            "description": "Upload Excel file. Saved under storage/uploads/mtn/. Returns batch id."
+          },
+          "response": []
+        },
+        {
+          "name": "Start Batch Subscribe",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/mtn/subscriptions/batches/{{batchId}}/subscribe",
+            "description": "Start MTN subscription API calls for a stored batch."
+          },
+          "response": []
+        },
+        {
+          "name": "List Batches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mtn/subscriptions/batches?limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["mtn", "subscriptions", "batches"],
+              "query": [
+                { "key": "limit", "value": "20" },
+                { "key": "offset", "value": "0" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Batch",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/mtn/subscriptions/batches/{{batchId}}",
+            "description": "Batch status and queue summary."
+          },
+          "response": []
+        },
+        {
+          "name": "Download Batch File",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/mtn/subscriptions/batches/{{batchId}}/file",
+            "description": "Download the stored Excel file for a batch."
+          },
+          "response": []
+        },
+        {
+          "name": "Queue Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/mtn/subscriptions/queue/stats"
+          },
+          "response": []
+        },
+        {
+          "name": "Process Queue Now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/mtn/subscriptions/queue/process",
+            "description": "Manually process one queue chunk."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Callback",
+      "item": [
+        {
+          "name": "Callback GET (flat query)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/callback?serviceType=games_Snapf_96&contentId=-1&resultCode=0&renFlag=Y&requestNo=3000002472604260300&result=Success&OptionalParameter3=UNSUBD&sequenceNo=1300000000018&callingParty=26876024370&newContentId=-1&bearerId=SMS&operationId=YR&requestedPlan=26801220000007963&appliededPlan=26801220000007963_R&chargeAmount=1.0&serviceNode=UNISOLUTION&msisdn=26876024370&serviceId=268012000007658&category=-1&validityDays=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["callback"],
+              "query": [
+                { "key": "serviceType", "value": "games_Snapf_96" },
+                { "key": "contentId", "value": "-1" },
+                { "key": "resultCode", "value": "0" },
+                { "key": "renFlag", "value": "Y" },
+                { "key": "requestNo", "value": "3000002472604260300" },
+                { "key": "result", "value": "Success" },
+                { "key": "OptionalParameter3", "value": "UNSUBD" },
+                { "key": "sequenceNo", "value": "1300000000018" },
+                { "key": "callingParty", "value": "26876024370" },
+                { "key": "newContentId", "value": "-1" },
+                { "key": "bearerId", "value": "SMS" },
+                { "key": "operationId", "value": "YR" },
+                { "key": "requestedPlan", "value": "26801220000007963" },
+                { "key": "appliededPlan", "value": "26801220000007963_R" },
+                { "key": "chargeAmount", "value": "1.0" },
+                { "key": "serviceNode", "value": "UNISOLUTION" },
+                { "key": "msisdn", "value": "26876024370" },
+                { "key": "serviceId", "value": "268012000007658" },
+                { "key": "category", "value": "-1" },
+                { "key": "validityDays", "value": "1" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Callback POST (JSON body)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sequenceNumber\": \"4fb0e13c-adbf-53f9-9dd2-96a2f6d3f1d4\",\n  \"data\": {\n    \"serviceType\": \"games_Games_98\",\n    \"contentId\": \"-1\",\n    \"resultCode\": \"0\",\n    \"renFlag\": \"Y\",\n    \"requestNo\": \"4003562882605151927\",\n    \"result\": \"Success\",\n    \"OptionalParameter3\": \"UNSUB3D\",\n    \"sequenceNo\": \"d9d084e462f84481b073d5e9eee7eedf\",\n    \"callingParty\": \"26878146285\",\n    \"newContentId\": \"-1\",\n    \"bearerId\": \"API\",\n    \"operationId\": \"GR\",\n    \"requestedPlan\": \"26801220000007822\",\n    \"appliededPlan\": \"26801220000007822_R\",\n    \"chargeAmount\": \"1.0\",\n    \"serviceNode\": \"UNISOLUTION\",\n    \"msisdn\": \"26878146285\",\n    \"serviceId\": \"268012000007097\",\n    \"keyword\": \"\",\n    \"category\": \"-1\",\n    \"validityDays\": \"2\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/callback?code=268012000007097&transactionId=rrt-8917434836422684028-d-geu1-64532-703588-1&notificationType=SUBSCRIBE",
+              "host": ["{{baseUrl}}"],
+              "path": ["callback"],
+              "query": [
+                { "key": "code", "value": "268012000007097" },
+                { "key": "transactionId", "value": "rrt-8917434836422684028-d-geu1-64532-703588-1" },
+                { "key": "notificationType", "value": "SUBSCRIBE" }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
